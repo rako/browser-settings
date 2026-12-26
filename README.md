@@ -1,6 +1,18 @@
 # browser-settings
 
-ブラウザに保存済みの設定を、選択した項目だけJSONで移すGo製CLIです。Windowsでは Go 1.22 以上で `go build -o browser-settings.exe .` を実行すると、生成したexe単体で動作します。
+ブラウザに保存済みの設定を、選択した項目だけJSONで移すGo製CLIです。[MITライセンス](LICENSE) で公開しています。
+
+## ダウンロード
+
+[GitHub Releases](https://github.com/rako/browser-settings/releases/latest) から OS と CPU に合う ZIP を選んで展開します。Go のインストールは不要です。
+
+| OS | Intel / AMD 64ビット | ARM 64ビット |
+|---|---|---|
+| Windows | windows-amd64 | windows-arm64 |
+| macOS | darwin-amd64 | darwin-arm64（Apple Silicon） |
+| Linux | linux-amd64 | linux-arm64 |
+
+ZIP の SHA-256 をリリースの `SHA256SUMS` と照合できます。バイナリに配布者の電子署名はありません。macOS と Linux では下記の `.\browser-settings.exe` を `./browser-settings` に読み替えてください。
 
 ## サンプルで試す
 
@@ -53,7 +65,7 @@
 ```sh
 go test ./...
 go vet ./...
-go build .
+go build -trimpath .
 ```
 
 LinuxとmacOSではFlakesを有効にしたNixで次のように実行できます。ローカルのflake全体がNixストアにコピーされることがあるため、個人用JSONはソースの外に保管してください。
