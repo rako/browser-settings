@@ -1,13 +1,16 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 func profiles(b string) ([]string, error) {
@@ -54,10 +57,59 @@ func write(f *os.File, raw []byte) error {
 	}
 	return errors.Join(err, f.Close())
 }
+func save(path string, old, data []byte) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return errors.New("通常ファイルのみ更新できます")
+	}
+	dir := filepath.Dir(path)
+	tmp, err := os.CreateTemp(dir, ".browser-settings-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if err = write(tmp, data); err != nil {
+		return err
+	}
+	backup, err := os.CreateTemp(dir, filepath.Base(path)+".*.bak")
+	if err != nil {
+		return err
+	}
+	if err = write(backup, old); err != nil {
+		return err
+	}
+	fmt.Println("バックアップ", backup.Name())
+	now, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(now, old) {
+		return errors.New("処理中に設定が変更されました")
+	}
+	return os.Rename(tmp.Name(), path)
+}
+func checkClosed(b string) error {
+	names, err := processes()
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		name = strings.TrimSuffix(strings.ToLower(filepath.Base(strings.TrimSpace(name))), ".exe")
+		for _, target := range browsers[b].processes {
+			if strings.EqualFold(name, target) {
+				return fmt.Errorf("%s を完全に終了してください", b)
+			}
+		}
+	}
+	return nil
+}
 
-const usage = "browser-settings list BROWSER\nbrowser-settings export BROWSER FILE [--profile DIR]\nBROWSER = brave"
+const usage = "browser-settings list BROWSER\nbrowser-settings export|import BROWSER FILE [--profile DIR] [--apply]\nBROWSER = brave"
 
-func run(args []string) error {
+func run(args []string, guard func(string) error) error {
 	if len(args) < 2 {
 		return errors.New(usage)
 	}
@@ -75,15 +127,16 @@ func run(args []string) error {
 		}
 		return nil
 	}
-	if len(args) < 3 || op != "export" {
+	if len(args) < 3 || (op != "export" && op != "import") {
 		return errors.New(usage)
 	}
 	flags := flag.NewFlagSet(op, flag.ContinueOnError)
 	dir := flags.String("profile", "", "プロファイルのディレクトリ")
+	apply := flags.Bool("apply", false, "変更を保存")
 	if err := flags.Parse(args[3:]); err != nil {
 		return err
 	}
-	if flags.NArg() != 0 {
+	if flags.NArg() != 0 || (*apply && op != "import") {
 		return errors.New(usage)
 	}
 	if *dir == "" {
@@ -102,7 +155,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	current, _, err := transform(b, raw)
+	current, _, err := transform(b, raw, nil)
 	if err != nil {
 		return err
 	}
@@ -125,14 +178,66 @@ func run(args []string) error {
 		fmt.Println(len(current), "項目を保存", args[2])
 		return nil
 	}
-	return errors.New(usage)
+	file, err := os.Open(args[2])
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	var doc Document
+	decoder := json.NewDecoder(file)
+	decoder.DisallowUnknownFields()
+	if err = decoder.Decode(&doc); err != nil {
+		return err
+	}
+	if decoder.Decode(new(any)) != io.EOF {
+		return errors.New("JSON末尾が不正です")
+	}
+	if err = doc.validate(); err != nil {
+		return err
+	}
+	changes := Settings{}
+	for _, k := range keys(doc.Settings) {
+		v := doc.Settings[k]
+		if !supported(b, k) {
+			fmt.Println("対象外", k)
+			continue
+		}
+		if !bytes.Equal(current[k], v) {
+			old := string(current[k])
+			if old == "" {
+				old = "(未設定)"
+			}
+			fmt.Println(k, old, "->", string(v))
+			changes[k] = v
+		}
+	}
+	if len(changes) == 0 {
+		fmt.Println("変更なし")
+		return nil
+	}
+	if !*apply {
+		fmt.Println("プレビューのみ。反映には --apply を追加してください")
+		return nil
+	}
+	if err = guard(b); err != nil {
+		return err
+	}
+	_, data, err := transform(b, raw, changes)
+	if err != nil {
+		return err
+	}
+	if err = save(path, raw, data); err != nil {
+		return err
+	}
+	fmt.Println(len(changes), "項目を反映")
+	return nil
 }
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--help" {
 		fmt.Println(usage)
 		return
 	}
-	if err := run(os.Args[1:]); err != nil {
+	if err := run(os.Args[1:], checkClosed); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

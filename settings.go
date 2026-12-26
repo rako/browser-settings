@@ -64,9 +64,12 @@ func object(raw []byte) (Settings, error) {
 	}
 	return obj, nil
 }
-func walk(obj Settings, key string) (json.RawMessage, error) {
+func walk(obj Settings, key string, value json.RawMessage) (json.RawMessage, error) {
 	head, tail, more := strings.Cut(key, ".")
 	if !more {
+		if value != nil {
+			obj[head] = value
+		}
 		return obj[head], nil
 	}
 	child := Settings{}
@@ -76,12 +79,16 @@ func walk(obj Settings, key string) (json.RawMessage, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s %w", key, err)
 		}
-	} else {
+	} else if value == nil {
 		return nil, nil
 	}
-	return walk(child, tail)
+	result, err := walk(child, tail, value)
+	if err == nil && value != nil {
+		obj[head], err = json.Marshal(child)
+	}
+	return result, err
 }
-func transform(browser string, raw []byte) (Settings, []byte, error) {
+func transform(browser string, raw []byte, changes Settings) (Settings, []byte, error) {
 	obj, err := object(raw)
 	if err != nil {
 		return nil, nil, err
@@ -91,7 +98,7 @@ func transform(browser string, raw []byte) (Settings, []byte, error) {
 		if !supported(browser, k) {
 			continue
 		}
-		v, err := walk(obj, k)
+		v, err := walk(obj, k, changes[k])
 		if err != nil {
 			return nil, nil, err
 		}
@@ -99,5 +106,9 @@ func transform(browser string, raw []byte) (Settings, []byte, error) {
 			out[k] = v
 		}
 	}
-	return out, raw, nil
+	if len(changes) == 0 {
+		return out, raw, nil
+	}
+	data, err := json.Marshal(obj)
+	return out, data, err
 }
