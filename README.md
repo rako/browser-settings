@@ -1,66 +1,81 @@
 # browser-settings
 
-ブラウザに保存済みの設定を、選択した項目だけJSONで移すGo製CLIです。[MITライセンス](LICENSE) で公開しています。
+English | [日本語](README.ja.md)
 
-## ダウンロード
+Move selected browser preferences to a new computer or a different browser using a JSON file. This [MIT-licensed](LICENSE) Go CLI supports Brave, Chrome, Edge, Chromium, Vivaldi, and Firefox. It previews changes before writing them and backs up the original settings file.
 
-[GitHub Releases](https://github.com/rako/browser-settings/releases/latest) から OS と CPU に合う ZIP を選んで展開します。Go のインストールは不要です。
+## Download
 
-| OS | Intel / AMD 64ビット | ARM 64ビット |
+Download and extract the ZIP for your operating system and processor from [GitHub Releases](https://github.com/rako/browser-settings/releases/latest). The binaries run without a Go installation.
+
+| OS | Intel / AMD 64-bit | ARM 64-bit |
 |---|---|---|
 | Windows | windows-amd64 | windows-arm64 |
-| macOS | darwin-amd64 | darwin-arm64（Apple Silicon） |
+| macOS | darwin-amd64 | darwin-arm64 (Apple Silicon) |
 | Linux | linux-amd64 | linux-arm64 |
 
-ZIP の SHA-256 をリリースの `SHA256SUMS` と照合できます。バイナリに配布者の電子署名はありません。macOS と Linux では下記の `.\browser-settings.exe` を `./browser-settings` に読み替えてください。
+You can compare the ZIP's SHA-256 hash with the release's `SHA256SUMS` file. The binaries have no publisher signature.
 
-## サンプルで試す
+## Preview the sample
 
-個人の設定を含まない [サンプルJSON](examples/brave.example.json) で、縦タブ、ホームボタン、ダウンロード先の確認を有効にする場合の差分を確認できます。次のコマンドは設定を書き換えません。
+Open PowerShell in the extracted folder. On macOS or Linux, open a terminal and replace `.\browser-settings.exe` with `./browser-settings` in the examples.
+
+The [sample JSON](examples/brave.example.json) enables vertical tabs, the Home button, and a prompt for the download location. This command shows what would change without writing to your profile.
 
 ```powershell
 .\browser-settings.exe import brave examples/brave.example.json
 ```
 
-## Windowsでの引っ越し
+The CLI currently displays messages in Japanese. `対象外` means the destination skips that setting. `変更なし` means there are no changes.
 
-1. 移行元ブラウザを完全に終了します。PowerShellでexeのあるフォルダを開きます。
-2. 次のコマンドで書き出します。既存のJSONは上書きしないため、更新時は別名にします。
+## Move settings to a new computer
+
+### 1. Export on the old computer
+
+Quit the browser completely, including background processes. List your profiles and export your settings. Choose a new filename for each export because the tool refuses to overwrite existing files.
 
 ```powershell
 .\browser-settings.exe list brave
 .\browser-settings.exe export brave brave.json
 ```
 
-3. exeとJSONを新PCにコピーします。移行先ブラウザを一度起動し、対象プロファイルを作成してからバックグラウンドも含めて終了します。
-4. 次の例では brave.json を使用します。1行目の差分を確認してから2行目で反映します。
+### 2. Preview and apply on the new computer
+
+Copy `brave.json` to the new computer and get the binary for that system. Launch the destination browser once to create a profile, then quit it completely. Review the first command's output before running the second.
 
 ```powershell
 .\browser-settings.exe import brave brave.json
 .\browser-settings.exe import brave brave.json --apply
 ```
 
-別ブラウザへの移行は import の直後を chrome、edge、chromium、vivaldi、firefox に替えます。各ブラウザからの export も可能です。複数のプロファイルがある場合は list の結果からディレクトリを選びます。
+### Choose a different browser or profile
+
+Use `brave`, `chrome`, `edge`, `chromium`, `vivaldi`, or `firefox` with any command. For example, to preview Brave settings in Chrome on Windows, run
 
 ```powershell
 .\browser-settings.exe list chrome
 .\browser-settings.exe import chrome brave.json --profile "$env:LOCALAPPDATA\Google\Chrome\User Data\Default"
 ```
 
-標準配置以外でも --profile を使えます。Chromium系は Preferences、Firefoxは prefs.js のあるディレクトリを指定します。WindowsのブラウザにはWindows版を使ってください。WSLからはWindows側の起動を検出できません。
+If you have multiple profiles, select a directory from the `list` output with `--profile`. For custom locations, specify the directory containing `Preferences` for Chromium-based browsers or `prefs.js` for Firefox. Use the Windows binary for Windows browsers. WSL cannot detect whether they are running.
 
-## 対象と制約
+## What transfers
 
-- Brave固有の縦タブ、新規タブの表示、Shieldsの表示、ツールバーなどを扱います。Shieldsのブロックルールは対象外です。
-- Chromium系ではブックマークバー表示、フォントサイズなどを扱います。Firefoxとの間では言語、ダウンロード先の確認、スペルチェック、検索候補、Do Not Trackの対応する項目を変換します。Firefoxのスペルチェック値2は書き出しを省略します。
-- 詳細は schema.go の fields にあります。保存ファイルに存在する対応項目だけを移し、他の項目は維持します。移行先で非対応のキーは「対象外」と表示します。既定値が省略された項目は移行先の設定をリセットしません。
-- ブックマーク本体、履歴、Cookie、パスワード、拡張機能、検索エンジン、ログイン状態は移しません。Safariは未対応です。
-- ブラウザのバージョン、同期、管理ポリシー、Firefoxの user.js によって設定が無視または上書きされる場合があります。起動後に画面でも確認してください。
-- 変更時には同じディレクトリに元ファイル全体の .bak を作ります。戻すにはブラウザを終了し、表示された .bak を元の Preferences または prefs.js にコピーします。バックアップは個人情報を含む可能性があるため共有しないでください。
+- **Brave** supports vertical tabs, new tab page options, Shields display preferences, and toolbar settings. Shields blocking rules stay on the original computer.
+- **Chromium-based browsers** share options such as bookmark bar visibility and font sizes.
+- **Firefox** can exchange language preferences, download prompts, spell checking, search suggestions, and Do Not Track settings with Chromium-based browsers. Export skips Firefox spell-check mode 2.
 
-## GoとNix
+The `fields` table in `schema.go` lists the supported keys. Only settings explicitly saved in the source profile transfer. Missing defaults and unsupported settings leave the destination unchanged.
 
-ソース版ではGo 1.22以上を使います。外部Goモジュールへの依存はありません。
+Bookmarks, history, cookies, passwords, extensions, search engines, and signed-in sessions are excluded. Safari is unsupported. Browser versions, sync, managed policies, or Firefox's `user.js` may override settings. Check them after restarting the browser.
+
+## Undo an import
+
+Before writing changes, the tool saves the original file in the same directory and prints the backup path. Quit the browser and copy that `.bak` file over the original `Preferences` or `prefs.js` file. Keep backups private because they contain the entire preferences file.
+
+## Build with Go
+
+Use Go 1.22 or later. The project has no external Go module dependencies.
 
 ```sh
 go test ./...
@@ -68,7 +83,9 @@ go vet ./...
 go build -trimpath .
 ```
 
-LinuxとmacOSではFlakesを有効にしたNixで次のように実行できます。ローカルのflake全体がNixストアにコピーされることがあるため、個人用JSONはソースの外に保管してください。
+## Run with Nix
+
+On Linux and macOS, enable flakes and run these commands from the source directory. Keep personal JSON files outside that directory because Nix may copy the entire flake into the Nix store.
 
 ```sh
 nix flake check
@@ -78,4 +95,4 @@ nix run . -- import brave "$HOME/brave.json"
 nix run . -- import brave "$HOME/brave.json" --apply
 ```
 
-Home Managerではこのソースを配置して home.packages に (import ./browser-settings/default.nix { inherit pkgs; }) を追加できます。設定の適用はブラウザ終了後に手動で行います。
+For Home Manager, place the source in `./browser-settings` relative to your configuration and add `(import ./browser-settings/default.nix { inherit pkgs; })` to `home.packages`. Apply settings manually after closing the browser.
