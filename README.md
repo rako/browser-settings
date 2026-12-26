@@ -26,7 +26,11 @@ The [sample JSON](examples/brave.example.json) enables vertical tabs, the Home b
 .\browser-settings.exe import brave examples/brave.example.json
 ```
 
-The CLI currently displays messages in Japanese. `対象外` means the destination skips that setting. `変更なし` means there are no changes.
+## CLI language
+
+The CLI defaults to English and switches to Japanese for locales such as `ja_JP.UTF-8` or `ja-JP`. It uses the first nonempty variable in this order — `LC_ALL`, `LC_MESSAGES`, `LANGUAGE`, then `LANG`. If none is set, it checks the Windows display language or the first preferred language on macOS. On Linux it falls back to English.
+
+Run `./browser-settings --help` to check the language. The JSON format stays the same. System and Go error details may appear in a different language.
 
 ## Move settings to a new computer
 

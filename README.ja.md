@@ -24,6 +24,12 @@ ZIP の SHA-256 をリリースの `SHA256SUMS` と照合できます。バイ�
 .\browser-settings.exe import brave examples/brave.example.json
 ```
 
+## CLIの表示言語
+
+既定は英語です。`ja_JP.UTF-8` や `ja-JP` などの日本語環境では日本語で表示します。`LC_ALL`、`LC_MESSAGES`、`LANGUAGE`、`LANG` の順に、最初に値が入っている環境変数を使います。いずれも未設定の場合、Windowsでは表示言語、macOSでは優先する言語の先頭を参照し、Linuxでは英語を使います。
+
+`.\browser-settings.exe --help` で表示言語を確認できます。JSONの形式は共通です。OSやGoが返すエラーの詳細は別の言語で表示されることがあります。
+
 ## Windowsでの引っ越し
 
 1. 移行元ブラウザを完全に終了します。PowerShellでexeのあるフォルダを開きます。
