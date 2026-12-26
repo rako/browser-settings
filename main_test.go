@@ -38,6 +38,9 @@ func TestMigration(t *testing.T) {
 			dst := t.TempDir()
 			p := filepath.Join(dst, filename(b))
 			old := []byte(`{"keep":9007199254740993}`)
+			if b == "firefox" {
+				old = []byte("// keep\r\nuser_pref(\"browser.download.useDownloadDir\", true);\r\n")
+			}
 			must(t, os.WriteFile(p, old, 0600))
 			args := []string{"import", b, file, "--profile", dst}
 			must(t, run(args, closed))
@@ -53,7 +56,11 @@ func TestMigration(t *testing.T) {
 				t.Fatal("backup")
 			}
 			raw := read(t, p)
-			if !bytes.Contains(raw, []byte("9007199254740993")) {
+			if b == "firefox" {
+				if string(raw) != "// keep\r\nuser_pref(\"browser.download.useDownloadDir\", false);\r\n" {
+					t.Fatal(string(raw))
+				}
+			} else if !bytes.Contains(raw, []byte("9007199254740993")) {
 				t.Fatal("precision")
 			}
 			got, _, err := transform(b, raw, nil)

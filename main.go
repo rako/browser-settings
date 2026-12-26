@@ -24,11 +24,20 @@ func profiles(b string) ([]string, error) {
 		dir = filepath.Join(home, ".config")
 	}
 	dir = filepath.Join(dir, info.linux)
+	if b == "firefox" {
+		dir = filepath.Join(home, ".mozilla/firefox")
+	}
 	switch runtime.GOOS {
 	case "windows":
 		dir = filepath.Join(os.Getenv("LOCALAPPDATA"), info.desktop, "User Data")
+		if b == "firefox" {
+			dir = filepath.Join(os.Getenv("APPDATA"), "Mozilla/Firefox/Profiles")
+		}
 	case "darwin":
 		dir = filepath.Join(home, "Library/Application Support", info.desktop)
+		if b == "firefox" {
+			dir = filepath.Join(dir, "Profiles")
+		}
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -47,6 +56,9 @@ func profiles(b string) ([]string, error) {
 	return paths, nil
 }
 func filename(b string) string {
+	if b == "firefox" {
+		return "prefs.js"
+	}
 	return "Preferences"
 }
 
@@ -107,7 +119,7 @@ func checkClosed(b string) error {
 	return nil
 }
 
-const usage = "browser-settings list BROWSER\nbrowser-settings export|import BROWSER FILE [--profile DIR] [--apply]\nBROWSER = brave, chrome, edge, chromium, vivaldi"
+const usage = "browser-settings list BROWSER\nbrowser-settings export|import BROWSER FILE [--profile DIR] [--apply]\nBROWSER = brave, chrome, edge, chromium, vivaldi, firefox"
 
 func run(args []string, guard func(string) error) error {
 	if len(args) < 2 {
