@@ -107,7 +107,7 @@ func checkClosed(b string) error {
 	return nil
 }
 
-const usage = "browser-settings list BROWSER\nbrowser-settings export|import BROWSER FILE [--profile DIR] [--apply]\nBROWSER = brave"
+const usage = "browser-settings list BROWSER\nbrowser-settings export|import BROWSER FILE [--profile DIR] [--apply]\nBROWSER = brave, chrome, edge, chromium, vivaldi"
 
 func run(args []string, guard func(string) error) error {
 	if len(args) < 2 {

@@ -4,7 +4,11 @@ var browsers = map[string]struct {
 	desktop, linux string
 	processes      []string
 }{
-	"brave": {"BraveSoftware/Brave-Browser", "BraveSoftware/Brave-Browser", []string{"brave", "Brave Browser", "brave-browser"}},
+	"chrome":   {"Google/Chrome", "google-chrome", []string{"chrome", "Google Chrome", "google-chrome"}},
+	"edge":     {"Microsoft/Edge", "microsoft-edge", []string{"msedge", "Microsoft Edge", "microsoft-edge"}},
+	"chromium": {"Chromium", "chromium", []string{"chrome", "chromium", "Chromium", "chromium-browser"}},
+	"vivaldi":  {"Vivaldi", "vivaldi", []string{"vivaldi", "Vivaldi", "vivaldi-bin"}},
+	"brave":    {"BraveSoftware/Brave-Browser", "BraveSoftware/Brave-Browser", []string{"brave", "Brave Browser", "brave-browser"}},
 }
 var fields = map[string]struct {
 	chromium, braveOnly bool
