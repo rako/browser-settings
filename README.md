@@ -2,6 +2,14 @@
 
 ブラウザに保存済みの設定を、選択した項目だけJSONで移すGo製CLIです。Windowsでは Go 1.22 以上で `go build -o browser-settings.exe .` を実行すると、生成したexe単体で動作します。
 
+## サンプルで試す
+
+個人の設定を含まない [サンプルJSON](examples/brave.example.json) で、縦タブ、ホームボタン、ダウンロード先の確認を有効にする場合の差分を確認できます。次のコマンドは設定を書き換えません。
+
+```powershell
+.\browser-settings.exe import brave examples/brave.example.json
+```
+
 ## Windowsでの引っ越し
 
 1. 移行元ブラウザを完全に終了します。PowerShellでexeのあるフォルダを開きます。

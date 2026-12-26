@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "browser": "brave",
+  "settings": {
+    "brave.tabs.vertical_tabs_enabled": true,
+    "browser.show_home_button": true,
+    "download.prompt_for_download": true
+  }
+}
