@@ -37,10 +37,10 @@ jobs:
               if [[ "$os" == windows ]]; then bin+=.exe; fi
               GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "$dir/$bin" .
               go version -m "$dir/$bin"
-              cp README.md LICENSE "$dir/"
+              cp README.md README.ja.md LICENSE "$dir/"
               cp "$(go env GOROOT)/LICENSE" "$dir/GO-LICENSE"
               cp examples/brave.example.json "$dir/examples/"
-              (cd "$dir" && zip -X "$GITHUB_WORKSPACE/dist/$name.zip" "$bin" README.md LICENSE GO-LICENSE examples/brave.example.json)
+              (cd "$dir" && zip -X "$GITHUB_WORKSPACE/dist/$name.zip" "$bin" README.md README.ja.md LICENSE GO-LICENSE examples/brave.example.json)
             done
           done
           cd dist
