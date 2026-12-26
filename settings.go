@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -44,11 +45,11 @@ func valid(k string, v json.RawMessage) bool {
 }
 func (d Document) validate() error {
 	if _, ok := browsers[d.Browser]; !ok || d.Version != 1 || len(d.Settings) == 0 {
-		return fmt.Errorf("形式が不正、または移行できる設定がありません")
+		return errors.New(msg("Invalid format or no settings to migrate.", "形式が不正、または移行できる設定がありません"))
 	}
 	for k, v := range d.Settings {
 		if !supported(d.Browser, k) || !valid(k, v) {
-			return fmt.Errorf("未対応の項目または不正な値 %s", k)
+			return fmt.Errorf(msg("Unsupported setting or invalid value for %s", "未対応の項目または不正な値 %s"), k)
 		}
 	}
 	return nil
@@ -66,7 +67,7 @@ func keys(s Settings) []string {
 func object(raw []byte) (Settings, error) {
 	var obj Settings
 	if err := json.Unmarshal(raw, &obj); err != nil || obj == nil {
-		return nil, fmt.Errorf("設定のJSONオブジェクトが不正です")
+		return nil, errors.New(msg("Invalid preferences JSON object.", "設定のJSONオブジェクトが不正です"))
 	}
 	return obj, nil
 }

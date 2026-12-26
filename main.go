@@ -75,7 +75,7 @@ func save(path string, old, data []byte) error {
 		return err
 	}
 	if !info.Mode().IsRegular() {
-		return errors.New("通常ファイルのみ更新できます")
+		return errors.New(msg("Only regular files can be updated.", "通常ファイルのみ更新できます"))
 	}
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, ".browser-settings-*")
@@ -93,13 +93,13 @@ func save(path string, old, data []byte) error {
 	if err = write(backup, old); err != nil {
 		return err
 	}
-	fmt.Println("バックアップ", backup.Name())
+	fmt.Println(msg("Backup", "バックアップ"), backup.Name())
 	now, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
 	if !bytes.Equal(now, old) {
-		return errors.New("処理中に設定が変更されました")
+		return errors.New(msg("Settings changed during the operation.", "処理中に設定が変更されました"))
 	}
 	return os.Rename(tmp.Name(), path)
 }
@@ -112,22 +112,20 @@ func checkClosed(b string) error {
 		name = strings.TrimSuffix(strings.ToLower(filepath.Base(strings.TrimSpace(name))), ".exe")
 		for _, target := range browsers[b].processes {
 			if strings.EqualFold(name, target) {
-				return fmt.Errorf("%s を完全に終了してください", b)
+				return fmt.Errorf(msg("Quit %s completely before applying changes.", "%s を完全に終了してください"), b)
 			}
 		}
 	}
 	return nil
 }
 
-const usage = "browser-settings list BROWSER\nbrowser-settings export|import BROWSER FILE [--profile DIR] [--apply]\nBROWSER = brave, chrome, edge, chromium, vivaldi, firefox"
-
 func run(args []string, guard func(string) error) error {
 	if len(args) < 2 {
-		return errors.New(usage)
+		return errors.New(usage())
 	}
 	op, b := args[0], args[1]
 	if _, ok := browsers[b]; !ok {
-		return errors.New(usage)
+		return errors.New(usage())
 	}
 	if op == "list" && len(args) == 2 {
 		paths, err := profiles(b)
@@ -140,16 +138,21 @@ func run(args []string, guard func(string) error) error {
 		return nil
 	}
 	if len(args) < 3 || (op != "export" && op != "import") {
-		return errors.New(usage)
+		return errors.New(usage())
 	}
 	flags := flag.NewFlagSet(op, flag.ContinueOnError)
-	dir := flags.String("profile", "", "プロファイルのディレクトリ")
-	apply := flags.Bool("apply", false, "変更を保存")
+	dir := flags.String("profile", "", msg("Profile directory", "プロファイルのディレクトリ"))
+	apply := flags.Bool("apply", false, msg("Save changes", "変更を保存"))
+	flags.SetOutput(io.Discard)
 	if err := flags.Parse(args[3:]); err != nil {
-		return err
+		if errors.Is(err, flag.ErrHelp) {
+			fmt.Println(usage())
+			return nil
+		}
+		return fmt.Errorf("%s\n%s", msg("Invalid option or missing value.", "オプションまたは指定した値が不正です。"), usage())
 	}
 	if flags.NArg() != 0 || (*apply && op != "import") {
-		return errors.New(usage)
+		return errors.New(usage())
 	}
 	if *dir == "" {
 		paths, err := profiles(b)
@@ -157,12 +160,12 @@ func run(args []string, guard func(string) error) error {
 			return err
 		}
 		if len(paths) != 1 {
-			return errors.New("listで確認して --profile を指定してください")
+			return errors.New(msg("Run list and select a profile with --profile.", "listで確認して --profile を指定してください"))
 		}
 		*dir = paths[0]
 	}
 	path := filepath.Join(*dir, filename(b))
-	fmt.Println("対象", path)
+	fmt.Println(msg("Profile file", "対象"), path)
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -187,7 +190,7 @@ func run(args []string, guard func(string) error) error {
 		if err = write(f, append(data, '\n')); err != nil {
 			return err
 		}
-		fmt.Println(len(current), "項目を保存", args[2])
+		fmt.Printf(msg("Settings exported to %[2]s: %[1]d\n", "%d 項目を保存 %s\n"), len(current), args[2])
 		return nil
 	}
 	file, err := os.Open(args[2])
@@ -202,7 +205,7 @@ func run(args []string, guard func(string) error) error {
 		return err
 	}
 	if decoder.Decode(new(any)) != io.EOF {
-		return errors.New("JSON末尾が不正です")
+		return errors.New(msg("Unexpected data after the JSON document.", "JSON末尾が不正です"))
 	}
 	if err = doc.validate(); err != nil {
 		return err
@@ -211,24 +214,24 @@ func run(args []string, guard func(string) error) error {
 	for _, k := range keys(doc.Settings) {
 		v := doc.Settings[k]
 		if !supported(b, k) {
-			fmt.Println("対象外", k)
+			fmt.Println(msg("Skipped", "対象外"), k)
 			continue
 		}
 		if !bytes.Equal(current[k], v) {
 			old := string(current[k])
 			if old == "" {
-				old = "(未設定)"
+				old = msg("(not set)", "(未設定)")
 			}
 			fmt.Println(k, old, "->", string(v))
 			changes[k] = v
 		}
 	}
 	if len(changes) == 0 {
-		fmt.Println("変更なし")
+		fmt.Println(msg("No changes.", "変更なし"))
 		return nil
 	}
 	if !*apply {
-		fmt.Println("プレビューのみ。反映には --apply を追加してください")
+		fmt.Println(msg("Preview only. Add --apply to save changes.", "プレビューのみ。反映には --apply を追加してください"))
 		return nil
 	}
 	if err = guard(b); err != nil {
@@ -241,16 +244,16 @@ func run(args []string, guard func(string) error) error {
 	if err = save(path, raw, data); err != nil {
 		return err
 	}
-	fmt.Println(len(changes), "項目を反映")
+	fmt.Printf(msg("Settings applied: %d\n", "%d 項目を反映\n"), len(changes))
 	return nil
 }
 func main() {
-	if len(os.Args) == 2 && os.Args[1] == "--help" {
-		fmt.Println(usage)
+	if len(os.Args) == 2 && (os.Args[1] == "--help" || os.Args[1] == "-h") {
+		fmt.Println(usage())
 		return
 	}
 	if err := run(os.Args[1:], checkClosed); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, msg("Error:", "エラー:"), err)
 		os.Exit(1)
 	}
 }
